@@ -1,0 +1,38 @@
+#!/bin/zsh
+# Typer as a Tinycast Custom Command: types text into the focused field as keystrokes.
+# $1 = text (empty: the clipboard), $2 = speed: human (default), fast or instant.
+# The last line printed becomes Tinycast's notice; a non-zero exit opens its failure dialog.
+export LC_ALL=en_US.UTF-8 # Tinycast's environment has no locale, and pbpaste would drop emoji
+here=${0:A:h} text=$1 crlf=$'\r\n' lf=$'\n'
+
+case ${(L)2//[[:space:]]/} in
+  ''|h|human) delay=0.06 ;;
+  f|fast) delay=0.02 ;;
+  i|instant) delay=0.005 ;;
+  *) print -u2 "Unknown speed \"$2\". Use human, fast or instant."; exit 1 ;;
+esac
+
+if [[ -z $text ]]; then
+  text=$(pbpaste -Prefer txt; print -n x) # the x keeps trailing newlines, which $(...) strips
+else
+  # Tinycast hands arguments over with accents split into two characters (e + ´); join them again.
+  text=$(osascript -l JavaScript -e 'function run(args) { return args[0].normalize() + "x" }' "x$text")
+  text=${text#x}
+fi
+text=${text%x}
+[[ -n $text ]] || { print "Typer: no text given and none on the clipboard"; exit 0 }
+
+# macOS drops keystrokes silently without this permission, so check instead of reporting "done".
+allowed=$(osascript -l JavaScript -e 'ObjC.import("ApplicationServices"); ObjC.bindFunction("CGPreflightPostEventAccess", ["bool", []]); $.CGPreflightPostEventAccess()')
+if [[ $allowed != true ]]; then
+  print -u2 "Allow Tinycast in System Settings > Privacy & Security > Accessibility, then try again."
+  exit 1
+fi
+
+# Windows line endings would otherwise arrive as one unknown key instead of Return.
+print -rn -- "${text//$crlf/$lf}" | "$here/typer-helper" $delay >/dev/null
+case $? in
+  0) print "Typer done" ;;
+  2) print "Typer cancelled" ;;
+  *) print -u2 "The typing helper failed."; exit 1 ;;
+esac
