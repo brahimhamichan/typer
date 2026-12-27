@@ -50,9 +50,27 @@ npm run build          # outputs to ~/.config/raycast/extensions/typer
 
 Grant your launcher **Accessibility** access (System Settings → Privacy & Security → Accessibility) so it can post keystrokes.
 
+## Tinycast Custom Command
+
+Tinycast 0.23.0 drops Raycast-style extensions. The same helper also runs as a Custom Command, which works on 0.22.0 and is still supported in 0.23.0:
+
+```sh
+python3 tinycast/install.py   # --dry-run prints the command without installing
+```
+
+It copies the script and helper to `~/.local/share/typer`, backs up Tinycast's preferences there, adds the **Typer** command and restarts Tinycast. Other commands and settings are kept.
+
+1. Copy your text and click into the field you want to fill.
+2. Open Tinycast, find **Typer** and press <kbd>↵</kbd> to type the clipboard. To type something else, press <kbd>Tab</kbd> first and enter it in the text field; line breaks survive pasting.
+3. Press <kbd>Esc</kbd> to stop.
+
+Custom Commands can't show a full-colour icon. For Typer's own icon, run `tinycast/build-app.sh`: it builds a small `Typer.app` that types the clipboard, and needs its own Accessibility permission.
+
+The optional **Speed** field takes `human` (default), `fast` or `instant`. If you reopen Tinycast soon after a run, the fields may still hold the last text; press <kbd>Tab</kbd> and paste to replace it.
+
 ## How it works
 
-The extension hands your text to a tiny Swift helper (`helper/typer.swift`) that posts `CGEvent` key events to the frontmost app, adding slight timing jitter. It polls the Escape key between characters to cancel.
+The extension hands your text to a tiny Swift helper (`helper/typer.swift`) that posts `CGEvent` key events to the frontmost app, adding slight timing jitter. It polls the Escape key every few milliseconds to cancel.
 
 ## License
 
