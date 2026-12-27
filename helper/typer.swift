@@ -7,7 +7,10 @@ if inApp {
   NSApplication.shared.finishLaunching()
   // Without this permission macOS drops keystrokes silently, so ask for it instead.
   let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-  if !AXIsProcessTrustedWithOptions(prompt) { exit(1) }
+  if !AXIsProcessTrustedWithOptions(prompt) {
+    RunLoop.current.run(until: Date() + 2) // exiting at once can drop the request before macOS shows it
+    exit(1)
+  }
 }
 
 let text = inApp
